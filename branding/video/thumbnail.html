@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popfold — YouTube thumbnail</title>
+<!--
+  YouTube thumbnail (1280×720). The two desktops are live frames of overview.html (?t=…), so the
+  thumbnail always matches the video. render.mjs "thumb" screenshots it to branding/youtube-thumbnail.png.
+-->
+<style>
+  @font-face { font-family: Fredoka; src: url(../../site/assets/fonts/Fredoka-Bold.ttf); font-weight: 700; }
+  @font-face { font-family: Fredoka; src: url(../../site/assets/fonts/Fredoka-SemiBold.ttf); font-weight: 600; }
+  @font-face { font-family: Nunito; src: url(../../site/assets/fonts/Nunito-ExtraBold.ttf); font-weight: 800; }
+  html, body { margin: 0; background: #1a1030; }
+  * { box-sizing: border-box; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; color: #2B1B4A; font-family: Nunito, sans-serif;
+    background: radial-gradient(circle at 78% 55%, #FFE3F0 0%, #FFF4F8 55%); }
+  .candy { position: absolute; border-radius: 50%; }
+  .candy::after { content: ""; position: absolute; left: 22%; top: 18%; width: 34%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); }
+
+  /* A desktop from the video: the #screen box of overview.html (left 640, top 146, 1228×788), cut out of an iframe. */
+  .shot { position: absolute; width: 1228px; height: 788px; border-radius: 34px; overflow: hidden; transform-origin: 0 0;
+    box-shadow: 0 50px 90px rgba(43,27,74,.38), 0 0 0 10px #fff; }
+  .shot iframe { position: absolute; left: -640px; top: -146px; width: 1920px; height: 1080px; border: 0; pointer-events: none; }
+  #after { left: 590px; top: 232px; transform: scale(.8) rotate(-3deg); }
+  #before { left: 838px; top: 38px; transform: scale(.3) rotate(5deg); box-shadow: 0 30px 60px rgba(43,27,74,.35), 0 0 0 16px #fff; }
+
+  .tag { position: absolute; font-family: Fredoka; font-weight: 700; font-size: 30px; padding: 6px 22px 8px; border-radius: 999px; white-space: nowrap; }
+  #t-before { left: 1056px; top: 34px; background: #2B1B4A; color: #fff; transform: rotate(6deg); }
+  #t-after { left: 1010px; top: 196px; background: #7FE3C4; color: #2B1B4A; transform: rotate(-5deg); box-shadow: 0 5px 0 #4FBF9E; }
+
+  #arrow { position: absolute; left: 690px; top: 70px; width: 150px; height: 140px; }
+
+  #brand { position: absolute; left: 54px; top: 44px; display: flex; align-items: center; gap: 12px; }
+  #brand svg { width: 58px; height: 58px; }
+  .word { font-family: Fredoka; font-weight: 700; letter-spacing: -0.02em; font-size: 46px; }
+  .word .p { color: #FF7AB6; } .word .f { color: #2B1B4A; }
+
+  h1 { position: absolute; left: 50px; top: 150px; margin: 0; font-family: Fredoka; font-weight: 700; font-size: 98px; line-height: .98; letter-spacing: -0.025em; }
+  h1 span { display: block; }
+  h1 em { font-style: normal; color: #E8559A; }
+  h1 .small { font-size: 66px; color: #5A4A75; margin-top: 10px; }
+
+  #pill { position: absolute; left: 54px; top: 588px; background: #E8559A; color: #fff; font-family: Fredoka; font-weight: 700; font-size: 40px;
+    padding: 12px 38px 14px; border-radius: 999px; box-shadow: 0 7px 0 #C23F80; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="candy" style="left:-40px;top:470px;width:110px;height:110px;background:#B79CFF"></div>
+  <div class="candy" style="left:470px;top:30px;width:54px;height:54px;background:#FFE27A"></div>
+  <div class="candy" style="left:1200px;top:640px;width:120px;height:120px;background:#7FE3C4"></div>
+  <div class="candy" style="left:480px;top:650px;width:40px;height:40px;background:#7FE3C4"></div>
+  <div class="candy" style="left:1218px;top:250px;width:44px;height:44px;background:#FF7AB6"></div>
+
+  <div class="shot" id="before"><iframe src="overview.html?t=2.9"></iframe></div>
+  <div class="shot" id="after"><iframe src="overview.html?t=9.6"></iframe></div>
+
+  <svg id="arrow" viewBox="0 0 150 140">
+    <path d="M128 30 C 70 10, 20 50, 34 112" fill="none" stroke="#2B1B4A" stroke-width="11" stroke-linecap="round"/>
+    <path d="M12 92 L34 120 L58 96" fill="none" stroke="#2B1B4A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="tag" id="t-before">before</div>
+  <div class="tag" id="t-after">after</div>
+
+  <div id="brand">
+    <svg viewBox="0 0 200 200">
+      <rect x="16" y="16" width="168" height="168" rx="52" fill="#B79CFF"/>
+      <circle cx="72" cy="80" r="27" fill="#FF7AB6"/><circle cx="130" cy="72" r="27" fill="#7FE3C4"/>
+      <circle cx="70" cy="134" r="27" fill="#FFE27A"/><circle cx="128" cy="130" r="27" fill="#FFFFFF"/>
+      <ellipse cx="63" cy="70" rx="9" ry="6" fill="#fff" opacity=".55"/><ellipse cx="121" cy="62" rx="9" ry="6" fill="#fff" opacity=".55"/><ellipse cx="61" cy="124" rx="9" ry="6" fill="#fff" opacity=".6"/>
+    </svg>
+    <span class="word"><span class="p">pop</span><span class="f">fold</span></span>
+  </div>
+
+  <h1><span>Phone-style</span><span><em>folders</em></span><span class="small">for Windows</span></h1>
+  <div id="pill">Free · popfold.app</div>
+</div>
+<script>
+  // Ready once the fonts and both video frames are drawn.
+  window.THUMB_READY = Promise.all([document.fonts.ready].concat([...document.querySelectorAll('iframe')].map(f =>
+    new Promise(ok => { const go = () => (f.contentWindow.SCENE_READY || Promise.resolve()).then(ok); f.contentDocument && f.contentDocument.readyState === 'complete' ? go() : f.addEventListener('load', go); }))));
+</script>
+</body>
+</html>

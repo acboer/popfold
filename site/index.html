@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popfold: your apps, in a pop</title>
+<meta name="description" content="Free Android/iOS-style folders for the Windows desktop and taskbar. Tidy your icons into little glass folders that pop open with a click.">
+<meta name="theme-color" content="#FFF4F8">
+<link rel="icon" type="image/png" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/logo-256.png">
+<meta property="og:title" content="Popfold: your apps, in a pop">
+<meta property="og:description" content="Free Android/iOS-style folders for the Windows desktop and taskbar.">
+<meta property="og:image" content="https://popfold.app/assets/og.png">
+<meta property="og:url" content="https://popfold.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/Fredoka-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Popfold home">
+    <img src="assets/logo-256.png" alt="" width="40" height="40">
+    <span class="word"><span class="pop">pop</span><span class="fold">fold</span></span>
+  </a>
+  <nav class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/acboer/popfold" class="gh">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="candy c1"></div><div class="candy c2"></div><div class="candy c3"></div><div class="candy c4"></div>
+    <div class="hero-copy">
+      <p class="eyebrow">Free for Windows 10 &amp; 11</p>
+      <h1>Your apps,<br><span class="pink">in a pop.</span></h1>
+      <p class="lead">Popfold tidies your desktop into Android/iOS-style folders. Click one, a little panel pops open, click an app and off it goes. Your wallpaper says thanks.</p>
+      <div class="cta">
+        <a class="btn-download" data-download href="https://github.com/acboer/popfold/releases/latest">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Download for Windows</b><small data-version>Free · 64-bit · open source</small></span>
+        </a>
+        <a class="btn-ghost" href="#video">Watch the 30-second tour</a>
+      </div>
+    </div>
+
+    <div class="hero-demo">
+      <div class="desk-frame" id="desk-frame">
+        <div class="desk" id="desk" data-style="dark">
+          <div class="wall"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="desk-icons" id="desk-icons"></div>
+          <div class="style-pill" role="group" aria-label="Folder style">
+            <button type="button" data-style-btn="light">Light</button>
+            <button type="button" data-style-btn="dark" class="on">Dark</button>
+          </div>
+          <div class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
+            <h3 id="panel-title"></h3>
+            <div class="panel-grid" id="panel-grid"></div>
+          </div>
+          <div class="toast" id="toast" aria-live="polite"></div>
+          <div class="taskbar">
+            <span class="tb-start"><i></i><i></i><i></i><i></i></span>
+            <span class="tb-search">Search</span>
+            <button type="button" class="tb-folder" id="tb-folder" aria-label="Games folder pinned to the taskbar"></button>
+            <span class="tb-app" style="--c:#5BB8FF"></span>
+            <span class="tb-app" style="--c:#FFC24D"></span>
+            <span class="tb-clock">9:41</span>
+          </div>
+        </div>
+      </div>
+      <p class="demo-hint"><span class="hand" aria-hidden="true">👆</span> <span>Go on, click a folder. This one's live.</span></p>
+    </div>
+  </section>
+
+  <!-- Story -->
+  <section class="story">
+    <div class="story-card">
+      <div class="story-text">
+        <h2>I just wanted to see my wallpaper again.</h2>
+        <p>My desktop had so many icons that the wallpaper was basically a rumour. A sensible person would have deleted a few shortcuts.</p>
+        <p>I made an app instead. Popfold borrows the best idea from phones, folders that pop open, and brings it to the Windows desktop and taskbar.</p>
+      </div>
+      <div class="before-after" aria-hidden="true">
+        <figure>
+          <div class="ba-desk messy" id="ba-messy"></div>
+          <figcaption>Before</figcaption>
+        </figure>
+        <span class="arrow">→</span>
+        <figure>
+          <div class="ba-desk tidy" id="ba-tidy"></div>
+          <figcaption>After</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Video -->
+  <section class="video" id="video">
+    <h2>Thirty seconds, start to pop.</h2>
+    <div class="video-frame">
+      <video controls playsinline preload="metadata" poster="assets/popfold-overview-poster.jpg">
+        <source src="assets/popfold-overview.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="video-yt"><a href="https://youtu.be/XoTuMzop-5A">Watch on YouTube</a></p>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <h2>Small app, lots of pop.</h2>
+    <div class="grid">
+      <article class="feat" style="--dot:#FF7AB6">
+        <span class="dot"></span>
+        <h3>Folders on the desktop</h3>
+        <p>Each folder shows a 2×2 preview of its apps. Click to open, click outside or press Esc to close.</p>
+      </article>
+      <article class="feat" style="--dot:#7FE3C4">
+        <span class="dot"></span>
+        <h3>Drag and drop to add</h3>
+        <p>Programs, shortcuts, files, folders, even links from your browser. Then delete the old shortcuts: Popfold keeps its own copy.</p>
+      </article>
+      <article class="feat" style="--dot:#B79CFF">
+        <span class="dot"></span>
+        <h3>Pin it to the taskbar</h3>
+        <p>A pinned folder opens right above the taskbar. Right-click it for a quick list. You can even keep a folder only there.</p>
+      </article>
+      <article class="feat" style="--dot:#FFE27A">
+        <span class="dot"></span>
+        <h3>New › Popfold</h3>
+        <p>Right-click the desktop and make a folder exactly where you clicked, like any other new item.</p>
+      </article>
+      <article class="feat" style="--dot:#FF9A7A">
+        <span class="dot"></span>
+        <h3>Glass that suits your wallpaper</h3>
+        <p>Frosted-glass folders blend with whatever is behind them. Pick the transparency and a light or dark style.</p>
+      </article>
+      <article class="feat" style="--dot:#7FB2FF">
+        <span class="dot"></span>
+        <h3>Stays put, stays tidy</h3>
+        <p>Folders survive Win+D. Drag apps to reorder them, or drop one onto another folder to move it.</p>
+      </article>
+    </div>
+    <p class="privacy"><b>No account, no tracking.</b> The only thing Popfold looks up online is GitHub's public list of releases, once a day, to tell you about updates. You can switch that off.</p>
+  </section>
+
+  <!-- How -->
+  <section class="how" id="how">
+    <h2>Three steps to a clean desktop.</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><h3>Install</h3><p>Run the installer. Popfold starts with a few sample folders.</p></li>
+      <li><span class="num">2</span><h3>Drop your apps in</h3><p>Drag icons onto a folder. Make new ones with a right-click on the desktop.</p></li>
+      <li><span class="num">3</span><h3>Delete the clutter</h3><p>Remove the old shortcuts and enjoy the wallpaper you forgot you had.</p></li>
+    </ol>
+  </section>
+
+  <!-- Download -->
+  <section class="download" id="download">
+    <div class="dl-card">
+      <img src="assets/logo-256.png" alt="" width="96" height="96" class="dl-logo">
+      <h2>Get Popfold</h2>
+      <p class="dl-sub">Free and open source. Windows 10 (1809) or 11, 64-bit.</p>
+      <a class="btn-download big" data-download href="https://github.com/acboer/popfold/releases/latest">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>Download for Windows</b><small data-version>Free · 64-bit · open source</small></span>
+      </a>
+      <div class="smartscreen">
+        <span class="badge">Heads-up</span>
+        <p>Popfold isn't digitally signed yet, so Windows may say <i>"Windows protected your PC"</i>. Click <b>More info</b> → <b>Run anyway</b>. Every installer is built in the open by GitHub Actions, straight from the source code.</p>
+      </div>
+      <p class="dl-links">
+        <a href="https://github.com/acboer/popfold/releases">All versions &amp; release notes</a>
+        <span>·</span>
+        <a href="https://github.com/acboer/popfold">Source code</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Support (shown only when config.js has donation links) -->
+  <section class="support" id="support" hidden>
+    <div class="support-card">
+      <div class="support-candies" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <h2>Keep the candy coming.</h2>
+      <p>Popfold is free and will stay free. If it gave you your wallpaper back, a small tip helps pay for the code-signing certificate and more features.</p>
+      <div class="support-links" id="support-links"></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <h2>Questions</h2>
+    <details>
+      <summary>Is it really free?</summary>
+      <p>Yes. Popfold is open source under the MIT license. No ads, no trial, no account.</p>
+    </details>
+    <details>
+      <summary>Does it move or change my files?</summary>
+      <p>No. When you drop a shortcut on a folder, Popfold copies it into its own data folder. Programs, files and folders you drop are only linked, never moved.</p>
+    </details>
+    <details>
+      <summary>How do I pin a folder to the taskbar?</summary>
+      <p>Right-click the folder → <i>Pin to taskbar…</i>. Windows 11 doesn't let apps pin themselves, so Popfold opens the shortcut's location: right-click it → <i>Show more options</i> → <i>Pin to taskbar</i>.</p>
+    </details>
+    <details>
+      <summary>How do I update or uninstall it?</summary>
+      <p>Popfold tells you in the tray when a new version is out; install it over the old one and your folders stay. To remove it, use Settings › Apps. You'll be asked whether to keep your folders.</p>
+    </details>
+    <details>
+      <summary>Mac or Linux?</summary>
+      <p>Windows only, for now. Phones already have folders, after all.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-brand">
+    <img src="assets/logo-256.png" alt="" width="28" height="28">
+    <span class="word"><span class="pop">pop</span><span class="fold">fold</span></span>
+  </div>
+  <p>Made with too much free time and a lot of candy colours.</p>
+  <p class="foot-links">
+    <a href="https://github.com/acboer/popfold">GitHub</a>
+    <a href="https://github.com/acboer/popfold/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/acboer/popfold/issues">Report a problem</a>
+    <a href="https://youtu.be/XoTuMzop-5A">YouTube</a>
+  </p>
+</footer>
+
+<script src="config.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

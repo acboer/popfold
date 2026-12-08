@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popfold — overview video scene</title>
+<!--
+  The 28-second overview video, as a web page drawn frame by frame.
+  renderFrame(t) draws the moment t (in seconds). render.mjs screenshots it at 30 fps and makes the MP4.
+  Open it in a browser with ?play to watch it live (add &lang=pt for Portuguese).
+-->
+<style>
+  @font-face { font-family: Fredoka; src: url(../../site/assets/fonts/Fredoka-Bold.ttf); font-weight: 700; }
+  @font-face { font-family: Fredoka; src: url(../../site/assets/fonts/Fredoka-SemiBold.ttf); font-weight: 600; }
+  @font-face { font-family: Nunito; src: url(../../site/assets/fonts/Nunito-Bold.ttf); font-weight: 700; }
+  @font-face { font-family: Nunito; src: url(../../site/assets/fonts/Nunito-ExtraBold.ttf); font-weight: 800; }
+  html, body { margin: 0; background: #1a1030; }
+  * { box-sizing: border-box; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #FFF4F8; color: #2B1B4A; font-family: Nunito, sans-serif; }
+  .abs { position: absolute; }
+  .candy { position: absolute; border-radius: 50%; }
+  .candy::after { content: ""; position: absolute; left: 22%; top: 18%; width: 34%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); }
+
+  #brand { left: 110px; top: 84px; display: flex; align-items: center; gap: 14px; }
+  #brand svg { width: 64px; height: 64px; }
+  .word { font-family: Fredoka; font-weight: 700; letter-spacing: -0.02em; }
+  .word .p { color: #FF7AB6; } .word .f { color: #2B1B4A; }
+  #brand .word { font-size: 46px; }
+
+  .cap { position: absolute; left: 110px; top: 360px; width: 500px; opacity: 0; }
+  .cap h1 { font-family: Fredoka; font-weight: 700; font-size: 86px; line-height: 1.02; margin: 0 0 22px; letter-spacing: -0.02em; }
+  .cap h1 em { font-style: normal; color: #FF7AB6; }
+  .cap p { font-size: 32px; font-weight: 700; color: #5A4A75; margin: 0; line-height: 1.35; }
+  .cap .num { display: inline-block; font-family: Fredoka; font-weight: 700; font-size: 24px; color: #2B1B4A; padding: 6px 18px; border-radius: 999px; margin-bottom: 22px; }
+
+  #screen { left: 640px; top: 146px; width: 1228px; height: 788px; border-radius: 34px; background: #2B1B4A; padding: 14px; box-shadow: 0 40px 80px rgba(43,27,74,.3); transform-origin: 50% 50%; }
+  #desk { position: relative; width: 1200px; height: 760px; border-radius: 22px; overflow: hidden; }
+  .wall { position: absolute; inset: 0; background: linear-gradient(160deg, #3B2470 0%, #5B2C83 45%, #8C3C8C 100%); overflow: hidden; }
+  .wall i { position: absolute; border-radius: 50%; filter: blur(70px); }
+
+  .micon { position: absolute; width: 100px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .micon svg { width: 64px; height: 64px; display: block; }
+
+  .folder { position: absolute; width: 130px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .fbox { position: relative; width: 100px; height: 100px; border-radius: 28px; }
+  .fglass { position: absolute; inset: 0; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.35); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 8px 22px rgba(20,8,40,.3); }
+  .fprev { position: absolute; inset: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .fprev svg { width: 100%; height: 100%; display: block; }
+  .ring { position: absolute; inset: -5px; border-radius: 32px; border: 4px solid #FF7AB6; opacity: 0; }
+
+  .panel { position: absolute; width: 470px; padding: 20px 25px 18px; border-radius: 36px; border: 1.5px solid rgba(255,255,255,.14); box-shadow: 0 24px 50px rgba(20,8,40,.45); opacity: 0; }
+  .panel h2 { font-family: Fredoka; font-weight: 700; font-size: 28px; text-align: center; margin: 0 0 10px; }
+  .pgrid { display: grid; grid-template-columns: repeat(3, 140px); grid-auto-rows: 132px; }
+  .papp { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; font-weight: 800; font-size: 18px; }
+  .papp svg { width: 76px; height: 76px; display: block; }
+
+  #taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(30,18,54,.75); backdrop-filter: blur(24px); border-top: 1px solid rgba(255,255,255,.1); }
+  .tb-start { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 48px; height: 48px; padding: 11px; }
+  .tb-start i { border-radius: 50%; }
+  .tb-search { width: 180px; height: 40px; border-radius: 999px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.6); font-weight: 700; font-size: 16px; display: flex; align-items: center; padding-left: 20px; }
+  .tb-item { position: relative; width: 52px; height: 52px; border-radius: 12px; background: rgba(255,255,255,.1); }
+  .tb-item.app::before { content: ""; position: absolute; inset: 12px; border-radius: 8px; background: var(--c); }
+  .tb-item .fprev { inset: 8px; gap: 3px; }
+  .tb-dot { position: absolute; left: 50%; bottom: -5px; height: 4px; border-radius: 2px; transform: translateX(-50%); }
+  .tb-clock { position: absolute; right: 22px; color: #fff; font-weight: 700; font-size: 16px; }
+
+  #pill { position: absolute; right: 20px; top: 20px; display: flex; padding: 5px; gap: 2px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; backdrop-filter: blur(12px); opacity: 0; }
+  #pill span { position: relative; z-index: 1; font-family: Fredoka; font-weight: 600; font-size: 18px; padding: 6px 18px; color: #fff; }
+  #pill .knob { position: absolute; top: 5px; bottom: 5px; border-radius: 999px; background: #fff; }
+
+  #toast { position: absolute; left: 600px; bottom: 90px; background: #fff; color: #2B1B4A; font-weight: 800; font-size: 20px; padding: 12px 26px; border-radius: 999px; box-shadow: 0 10px 26px rgba(20,8,40,.35); white-space: nowrap; opacity: 0; }
+
+  #cursor { position: absolute; left: 0; top: 0; width: 38px; height: 48px; transform-origin: 4px 4px; opacity: 0; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+
+  #outro { position: absolute; inset: 0; opacity: 0; }
+  #logo { position: absolute; left: 820px; top: 210px; width: 280px; height: 280px; }
+  #o-word { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-size: 170px; line-height: 1; }
+  #o-tag { position: absolute; left: 0; right: 0; top: 712px; text-align: center; font-family: Fredoka; font-weight: 600; font-size: 54px; color: #2B1B4A; }
+  #o-pill { position: absolute; left: 50%; top: 820px; transform: translateX(-50%); white-space: nowrap; background: #E8559A; color: #fff; font-family: Fredoka; font-weight: 700; font-size: 38px; padding: 16px 44px; border-radius: 999px; box-shadow: 0 8px 0 #C23F80; }
+  .burst { position: absolute; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="candies"></div>
+  <div id="brand" class="abs"></div>
+  <div id="caps"></div>
+  <div id="screen" class="abs">
+    <div id="desk">
+      <div class="wall"><i style="width:560px;height:560px;background:#FF7AB6;right:-120px;top:-160px;opacity:.85"></i><i style="width:480px;height:480px;background:#7FE3C4;left:340px;bottom:-280px;opacity:.55"></i><i style="width:380px;height:380px;background:#FFE27A;right:220px;bottom:60px;opacity:.42"></i><i style="width:440px;height:440px;background:#B79CFF;left:-150px;top:230px;opacity:.6"></i><i style="width:220px;height:220px;background:#fff;left:620px;top:110px;opacity:.16"></i></div>
+      <div id="messy"></div>
+      <div id="folders"></div>
+      <div id="loose" class="micon"></div>
+      <div id="panels"></div>
+      <div id="pill"><div class="knob"></div><span data-t="light"></span><span data-t="dark"></span></div>
+      <div id="toast"></div>
+      <div id="taskbar"></div>
+      <svg id="cursor" viewBox="0 0 38 48"><path d="M4 3v36l9.5-9 6.5 15 6-2.6-6.4-14.8H33z" fill="#fff" stroke="#2B1B4A" stroke-width="3" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+  <div id="outro">
+    <div id="bursts"></div>
+    <svg id="logo" viewBox="0 0 200 200">
+      <rect x="16" y="16" width="168" height="168" rx="52" fill="#B79CFF"/>
+      <circle cx="72" cy="80" r="27" fill="#FF7AB6"/><circle cx="130" cy="72" r="27" fill="#7FE3C4"/>
+      <circle cx="70" cy="134" r="27" fill="#FFE27A"/><circle cx="128" cy="130" r="27" fill="#FFFFFF"/>
+      <ellipse cx="63" cy="70" rx="9" ry="6" fill="#fff" opacity=".55"/><ellipse cx="121" cy="62" rx="9" ry="6" fill="#fff" opacity=".55"/><ellipse cx="61" cy="124" rx="9" ry="6" fill="#fff" opacity=".6"/>
+      <path id="spark" d="M160 28 l8 -12 M172 44 l14 -4 M150 22 l-2 -14" stroke="#2B1B4A" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <div id="o-word" class="word"><span class="p">pop</span><span class="f">fold</span></div>
+    <div id="o-tag"></div>
+    <div id="o-pill"></div>
+  </div>
+</div>
+
+<script src="../../site/assets/icons.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const LANG = params.get('lang') === 'pt' ? 'pt' : 'en';
+  const S = {
+    en: {
+      caps: [
+        ['Too many <em>icons?</em>', 'Your wallpaper is in there somewhere.'],
+        ['Pop them into <em>folders.</em>', 'Android/iOS-style, right on your desktop.'],
+        ['Click, <em>pop,</em> launch.', 'A little panel with all your apps.'],
+        ['Drag &amp; drop to <em>add.</em>', 'Programs, files, folders and links.'],
+        ['Pin it to the <em>taskbar.</em>', 'It pops open right above it.'],
+        ['Glass, light <em>or dark.</em>', 'Made to suit your wallpaper.'],
+      ],
+      folders: ['Work', 'Games', 'Create'], light: 'Light', dark: 'Dark', search: 'Search',
+      opening: 'Opening Arcade…', added: 'Weather popped into Work',
+      tag: 'Your apps, in a pop.', pill: 'Free for Windows · popfold.app',
+    },
+    pt: {
+      caps: [
+        ['Ícone <em>demais?</em>', 'Seu papel de parede está aí em algum lugar.'],
+        ['Junte tudo em <em>pastas.</em>', 'Estilo Android/iOS, direto na área de trabalho.'],
+        ['Clicou, <em>pop,</em> abriu.', 'Um painelzinho com todos os seus apps.'],
+        ['Arraste e solte para <em>somar.</em>', 'Programas, arquivos, pastas e links.'],
+        ['Fixe na barra de <em>tarefas.</em>', 'A pasta abre logo acima dela.'],
+        ['Vidro, claro <em>ou escuro.</em>', 'Feito para combinar com seu papel de parede.'],
+      ],
+      folders: ['Trabalho', 'Jogos', 'Criar'], light: 'Claro', dark: 'Escuro', search: 'Pesquisar',
+      opening: 'Abrindo o Arcade…', added: 'Weather entrou em Trabalho',
+      tag: 'Seus apps, num pop.', pill: 'Grátis para Windows · popfold.app',
+    },
+  }[LANG];
+
+  const I = window.PopIcons;
+  const $ = s => document.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  /* ---------- easing ---------- */
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const prog = (t, a, b) => clamp((t - a) / (b - a));
+  const back = x => { const c1 = 1.70158, c3 = c1 + 1; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const inOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const out = x => 1 - Math.pow(1 - x, 3);
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const bump = (t, a, d) => Math.sin(Math.PI * prog(t, a, a + d)); // 0 → 1 → 0
+  const mix = (c1, c2, x) => 'rgba(' + c1.map((v, i) => i < 3 ? Math.round(lerp(v, c2[i], x)) : lerp(v, c2[i], x).toFixed(3)).join(',') + ')';
+
+  /* ---------- static layout ---------- */
+  const PALETTE = ['#FF7AB6', '#7FE3C4', '#FFE27A', '#B79CFF', '#FFFFFF'];
+  const candies = [
+    [500, 190, 70, 0],[300, 980, 54, 1], [560, 70, 40, 2], [1880, 60, 70, 3], [1840, 990, 50, 0],
+    [40, 900, 30, 3], [1450, 1035, 36, 2], [990, 40, 26, 1], [600, 1010, 22, 4],
+  ];
+  const candyEls = candies.map(([x, y, d, c]) => {
+    const e = el('div', 'candy'); e.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;background:${PALETTE[c]}`;
+    $('#candies').appendChild(e); return e;
+  });
+
+  const logoSvg = $('#logo').outerHTML.replace('id="logo"', '').replace('id="spark"', '');
+  $('#brand').innerHTML = logoSvg + '<span class="word"><span class="p">pop</span><span class="f">fold</span></span>';
+
+  const NUMC = ['#FF7AB6', '#7FE3C4', '#B79CFF', '#FFE27A', '#FF9A7A', '#7FB2FF'];
+  const capEls = S.caps.map(([h, p], i) => {
+    const c = el('div', 'cap', `<span class="num" style="background:${NUMC[i]}">0${i + 1}</span><h1>${h}</h1><p>${p}</p>`);
+    $('#caps').appendChild(c); return c;
+  });
+  const CAPS = [[0.35, 3.35], [3.55, 6.85], [7.0, 12.3], [12.45, 16.3], [16.45, 20.4], [20.55, 23.3]];
+
+  // Folders
+  const FOLDERS = [
+    ['code', 'mail', 'notes', 'calendar', 'files', 'terminal'],
+    ['game', 'rocket', 'dice', 'star', 'cards', 'puzzle'],
+    ['paint', 'photos', 'music', 'video'],
+  ];
+  const WORK_PLUS = ['weather'].concat(FOLDERS[0]);
+  const fx = i => 40 + i * 150;               // folder element left
+  const fc = i => ({ x: fx(i) + 65, y: 80 }); // centre of the glass box
+  const prev = names => '<div class="fprev">' + names.slice(0, 4).map(I.icon).join('') + '</div>';
+  const folderEls = FOLDERS.map((apps, i) => {
+    const f = el('div', 'folder');
+    f.style.left = fx(i) + 'px'; f.style.top = '30px';
+    f.innerHTML = '<div class="fbox"><div class="fglass"></div>' + prev(apps) + (i === 0 ? prev(WORK_PLUS) : '') + '<div class="ring"></div></div><span>' + S.folders[i] + '</span>';
+    $('#folders').appendChild(f); return f;
+  });
+  const workPrevs = folderEls[0].querySelectorAll('.fprev');
+
+  // Messy icons (10 × 5)
+  const pool = I.names.filter(n => n !== 'weather');
+  const messy = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) {
+    const k = r * 10 + c, name = pool[(k * 7 + r) % pool.length];
+    const e = el('div', 'micon', I.icon(name) + '<span>' + I.label(name) + '</span>');
+    const x = 30 + c * 114, y = 24 + r * 128;
+    e.style.left = x + 'px'; e.style.top = y + 'px';
+    $('#messy').appendChild(e);
+    const target = fc(k % 3);
+    // Pseudo-random but fixed order for appearing and flying.
+    const seed = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
+    messy.push({ e, x: x + 50, y: y + 32, tx: target.x, ty: target.y, appear: 0.1 + k * 0.03 + seed * 0.12, fly: 3.85 + seed * 1.6 });
+  }
+
+  // Loose Weather icon for drag and drop
+  const loose = $('#loose');
+  loose.innerHTML = I.icon('weather') + '<span>' + I.label('weather') + '</span>';
+
+  // Panels
+  const PANEL_W = 470;
+  function makePanel(title, apps) {
+    const p = el('div', 'panel', '<h2>' + title + '</h2><div class="pgrid">' + apps.map(n => '<div class="papp">' + I.icon(n) + '<span>' + I.label(n) + '</span></div>').join('') + '</div>');
+    $('#panels').appendChild(p);
+    const rows = Math.ceil(apps.length / 3);
+    return { p, apps: p.querySelectorAll('.papp'), h: 20 + 34 + 10 + rows * 132 + 18 };
+  }
+  const pGames = makePanel(S.folders[1], FOLDERS[1]);
+  const pCreate = makePanel(S.folders[2], FOLDERS[2]);
+  const pWork = makePanel(S.folders[0], WORK_PLUS);
+
+  // Taskbar
+  $('#taskbar').innerHTML =
+    '<div class="tb-start"><i style="background:#B79CFF"></i><i style="background:#7FE3C4"></i><i style="background:#FFE27A"></i><i style="background:#FF7AB6"></i></div>' +
+    '<div class="tb-search">' + S.search + '</div>' +
+    '<div class="tb-item" id="tbf">' + prev(FOLDERS[2]) + '<div class="tb-dot"></div></div>' +
+    '<div class="tb-item app" style="--c:#5BB8FF"><div class="tb-dot" style="width:8px;background:rgba(255,255,255,.5)"></div></div>' +
+    '<div class="tb-item app" style="--c:#FFC24D"></div>' +
+    '<div class="tb-clock">9:41</div>';
+  const TB = { x: 662, y: 728 }; // centre of the pinned folder (see layout note in render.mjs)
+
+  $('#pill [data-t="light"]').textContent = S.light;
+  $('#pill [data-t="dark"]').textContent = S.dark;
+  $('#o-tag').textContent = S.tag;
+  $('#o-pill').textContent = S.pill;
+
+  // Outro candy burst
+  const bursts = [];
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2 + 0.3, d = 20 + (i * 37 % 5) * 9, dist = 300 + (i * 53 % 7) * 40;
+    const b = el('div', 'burst');
+    b.style.width = b.style.height = d + 'px'; b.style.background = PALETTE[i % 4];
+    $('#bursts').appendChild(b);
+    let dx = Math.cos(a) * dist * 1.5, dy = Math.sin(a) * dist * 0.8;
+    // Keep the wordmark, tagline and pill clear: push candies that would land on them sideways.
+    if (350 + dy > 470) dx = (dx < 0 ? -1 : 1) * Math.max(Math.abs(dx), 560 + (i % 3) * 60);
+    bursts.push({ b, d, dx, dy });
+  }
+
+  /* ---------- panel positions ---------- */
+  function placePanel(P, left, top, ox, oy) { P.left = left; P.top = top; P.p.style.left = left + 'px'; P.p.style.top = top + 'px'; P.p.style.transformOrigin = ox + 'px ' + oy + 'px'; }
+  const gL = Math.max(20, fc(1).x - PANEL_W / 2);
+  placePanel(pGames, gL, 168, fc(1).x - gL, fc(1).y - 168);
+  const cL = TB.x - PANEL_W / 2, cT = 696 - 16 - pCreate.h;
+  placePanel(pCreate, cL, cT, TB.x - cL, TB.y - cT);
+  placePanel(pWork, 20, 168, fc(0).x - 20, fc(0).y - 168);
+  const appCenter = (P, k) => ({ x: P.left + 25 + (k % 3) * 140 + 70, y: P.top + 20 + 34 + 10 + Math.floor(k / 3) * 132 + 10 + 38 });
+
+  /* ---------- cursor path ---------- */
+  const arcade = appCenter(pGames, 0);
+  const DROP = { x: fc(0).x, y: fc(0).y };
+  const LOOSE = { x: 880, y: 420 };
+  const KEYS = [
+    [6.9, 760, 470], [7.9, fc(1).x + 4, fc(1).y + 6], [9.0, fc(1).x + 4, fc(1).y + 6], [9.9, arcade.x + 4, arcade.y + 4],
+    [10.6, arcade.x + 4, arcade.y + 4], [11.6, 640, 470], [12.7, 640, 470], [13.5, LOOSE.x, LOOSE.y],
+    [13.7, LOOSE.x, LOOSE.y], [14.9, DROP.x, DROP.y], [16.5, DROP.x + 10, DROP.y + 30], [17.4, TB.x + 4, TB.y + 2], [20.4, TB.x + 4, TB.y + 2],
+  ];
+  function cursorAt(t) {
+    if (t <= KEYS[0][0]) return { x: KEYS[0][1], y: KEYS[0][2] };
+    for (let i = 1; i < KEYS.length; i++) {
+      const [t1, x1, y1] = KEYS[i], [t0, x0, y0] = KEYS[i - 1];
+      if (t <= t1) {
+        const e = inOut(prog(t, t0, t1));
+        const arc = (i === 9) ? -Math.sin(Math.PI * e) * 90 : 0; // drag along a little arc
+        return { x: lerp(x0, x1, e), y: lerp(y0, y1, e) + arc };
+      }
+    }
+    const L = KEYS[KEYS.length - 1]; return { x: L[1], y: L[2] };
+  }
+  const CLICKS = [8.0, 10.0, 17.5, 19.9];
+  const DRAG = [13.6, 15.0];
+
+  /* ---------- panel animation ---------- */
+  function showPanel(P, t, open, close, L) {
+    const s = P.p.style;
+    if (t < open || t > close + 0.25) { s.opacity = 0; return false; }
+    const a = back(prog(t, open, open + 0.42));
+    const c = out(prog(t, close, close + 0.2));
+    s.opacity = (clamp((t - open) / 0.12) * (1 - c)).toFixed(3);
+    s.transform = `scale(${(lerp(0.3, 1, a) * (1 - 0.35 * c)).toFixed(4)})`;
+    s.background = mix([36, 24, 66, .95], [250, 247, 253, .97], L);
+    s.color = mix([255, 255, 255, 1], [43, 27, 74, 1], L);
+    s.borderColor = mix([255, 255, 255, .14], [183, 156, 255, .5], L);
+    P.apps.forEach((ap, k) => {
+      const x = back(prog(t, open + 0.06 + k * 0.035, open + 0.44 + k * 0.035));
+      ap.style.opacity = clamp(x * 1.4).toFixed(3);
+      ap.style.transform = `translateY(${((1 - x) * 14).toFixed(2)}px) scale(${lerp(0.5, 1, x).toFixed(4)})`;
+    });
+    return true;
+  }
+
+  /* ---------- frame ---------- */
+  window.DURATION = 28;
+  window.renderFrame = function (t) {
+    // Background candies bob gently.
+    candyEls.forEach((e, i) => { e.style.transform = `translateY(${(Math.sin(t * 1.1 + i * 1.7) * 12).toFixed(2)}px)`; });
+
+    // Outro mix: 0 = desktop scenes, 1 = logo.
+    const O = inOut(prog(t, 23.35, 24.0));
+
+    // Brand + captions
+    $('#brand').style.opacity = (back(prog(t, 0, 0.5)) * (1 - O)).toFixed(3);
+    capEls.forEach((c, i) => {
+      const [a, b] = CAPS[i];
+      const inn = back(prog(t, a, a + 0.5)), o = out(prog(t, b - 0.3, b));
+      c.style.opacity = (clamp((t - a) / 0.2) * (1 - o)).toFixed(3);
+      c.style.transform = `translateY(${((1 - inn) * 40 - o * 30).toFixed(2)}px) scale(${lerp(0.92, 1, inn).toFixed(4)})`;
+    });
+
+    // Screen
+    const scr = $('#screen').style;
+    const sIn = back(prog(t, 0, 0.6));
+    scr.opacity = ((t < 0.6 ? clamp(t / 0.25) : 1) * (1 - O)).toFixed(3);
+    scr.transform = `translateY(${((1 - sIn) * 60 + O * 80).toFixed(2)}px) scale(${(lerp(0.94, 1, sIn) * (1 - 0.25 * O)).toFixed(4)})`;
+
+    // Light/dark amount
+    const L = inOut(prog(t, 21.7, 22.15));
+
+    // Messy icons: pop in, then fly into their folder.
+    messy.forEach(m => {
+      const a = back(prog(t, m.appear, m.appear + 0.35));
+      const f = inOut(prog(t, m.fly, m.fly + 0.55));
+      const x = lerp(0, m.tx - m.x, f), y = lerp(0, m.ty - m.y, f) - Math.sin(Math.PI * f) * 60;
+      m.e.style.opacity = (clamp((t - m.appear) / 0.12) * (1 - prog(f, 0.75, 1))).toFixed(3);
+      m.e.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(a * lerp(1, 0.3, f)).toFixed(4)})`;
+    });
+
+    // Folders
+    const folderOpen = [
+      t > 20.75 && t < 23.25,                 // Work (light/dark scene)
+      t > 8.1 && t < 10.75,                   // Games
+      false,
+    ];
+    folderEls.forEach((f, i) => {
+      const a = back(prog(t, 3.5 + i * 0.12, 3.95 + i * 0.12));
+      let s = a;
+      // absorb bumps as icons land (only while they arrive)
+      s *= 1 + 0.06 * bump(t, 4.3 + i * 0.1, 1.9);
+      if (i === 1) s *= 1 - 0.1 * bump(t, 8.0, 0.2);
+      if (i === 0) {
+        const hover = prog(t, 14.55, 14.8) * (1 - prog(t, 15.0, 15.15));
+        s *= 1 + 0.14 * hover + 0.12 * bump(t, 15.15, 0.35);
+        f.querySelector('.ring').style.opacity = hover.toFixed(3);
+        workPrevs[0].style.opacity = t < 15.2 ? 1 : 0;
+        workPrevs[1].style.opacity = t < 15.2 ? 0 : 1;
+      }
+      const dim = folderOpen[i] ? 0.55 : 1;
+      f.style.opacity = (clamp((t - 3.5 - i * 0.12) / 0.15) * dim).toFixed(3);
+      f.querySelector('.fbox').style.transform = `scale(${(s * (folderOpen[i] ? 0.9 : 1)).toFixed(4)})`;
+      f.querySelector('.fglass').style.background = mix([255, 255, 255, .16], [255, 255, 255, .55], L);
+      f.querySelector('.fglass').style.borderColor = mix([255, 255, 255, .35], [255, 255, 255, .85], L);
+    });
+
+    // Panels
+    showPanel(pGames, t, 8.12, 10.6, 0);
+    // Arcade launch
+    const la = prog(t, 10.05, 10.55);
+    if (t > 10.05) { const ap = pGames.apps[0]; ap.style.transform = `scale(${(la < .4 ? lerp(1, 1.25, la / .4) : lerp(1.25, .6, (la - .4) / .6)).toFixed(4)})`; ap.style.opacity = (1 - 0.8 * prog(la, .4, 1)).toFixed(3); }
+    showPanel(pCreate, t, 17.6, 19.95, 0);
+    showPanel(pWork, t, 20.75, 23.15, L);
+
+    // Taskbar pinned indicator
+    const tbOpen = prog(t, 17.6, 17.8) * (1 - prog(t, 19.95, 20.15));
+    const dot = $('#tbf .tb-dot').style;
+    dot.width = lerp(8, 20, tbOpen) + 'px';
+    dot.background = mix([255, 255, 255, .5], [255, 122, 182, 1], tbOpen);
+    $('#tbf').style.transform = `scale(${(1 - 0.1 * bump(t, 17.5, 0.2) - 0.1 * bump(t, 19.9, 0.2)).toFixed(4)})`;
+    $('#tbf').style.background = tbOpen > 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.1)';
+
+    // Loose icon: pops in, is dragged, drops into Work.
+    {
+      const a = back(prog(t, 12.5, 12.85));
+      let x = LOOSE.x, y = LOOSE.y, s = a, o = clamp((t - 12.5) / 0.12);
+      if (t >= DRAG[0]) { const c = cursorAt(Math.min(t, DRAG[1])); x = c.x; y = c.y; s = 1.08; }
+      if (t >= DRAG[1]) { const d = out(prog(t, DRAG[1], DRAG[1] + 0.3)); x = lerp(x, DROP.x, d); y = lerp(y, DROP.y, d); s = lerp(1.08, 0.2, d); o *= 1 - d; }
+      loose.style.left = (x - 50) + 'px'; loose.style.top = (y - 32) + 'px';
+      loose.style.opacity = t < 12.5 ? 0 : o.toFixed(3);
+      loose.style.transform = `scale(${s.toFixed(4)})`;
+      loose.style.zIndex = 4;
+    }
+
+    // Style pill
+    {
+      const p = $('#pill').style;
+      p.opacity = (prog(t, 20.55, 20.8) * (1 - prog(t, 23.1, 23.3))).toFixed(3);
+      const spans = document.querySelectorAll('#pill span');
+      const k = $('#pill .knob').style;
+      const lx = spans[0].offsetLeft, dx = spans[1].offsetLeft;
+      const pos = 1 - L; // 1 = dark selected
+      k.left = lerp(lx, dx, pos) + 'px';
+      k.width = lerp(spans[0].offsetWidth, spans[1].offsetWidth, pos) + 'px';
+      spans[0].style.color = mix([255, 255, 255, 1], [43, 27, 74, 1], L);
+      spans[1].style.color = mix([43, 27, 74, 1], [255, 255, 255, 1], L);
+    }
+
+    // Toast
+    {
+      const tt = $('#toast');
+      let msg = null, a = 0;
+      if (t > 10.1 && t < 11.9) { msg = S.opening; a = back(prog(t, 10.1, 10.45)) * (1 - prog(t, 11.6, 11.9)); }
+      if (t > 15.25 && t < 16.6) { msg = S.added; a = back(prog(t, 15.25, 15.6)) * (1 - prog(t, 16.3, 16.6)); }
+      if (msg && tt.textContent !== msg) tt.textContent = msg;
+      tt.style.opacity = clamp(a).toFixed(3);
+      tt.style.left = (600 - tt.offsetWidth / 2) + 'px';
+      tt.style.transform = `translateY(${((1 - a) * 20).toFixed(2)}px)`;
+    }
+
+    // Cursor
+    {
+      const c = cursorAt(t), cs = $('#cursor').style;
+      let press = 0;
+      CLICKS.forEach(ct => { press = Math.max(press, bump(t, ct, 0.22)); });
+      if (t >= DRAG[0] - 0.1 && t < DRAG[1]) press = Math.max(press, prog(t, DRAG[0] - 0.1, DRAG[0]) * 0.7);
+      if (t >= DRAG[1] && t < DRAG[1] + 0.15) press = 0.7 * (1 - prog(t, DRAG[1], DRAG[1] + 0.15));
+      cs.opacity = (prog(t, 6.75, 6.95) * (1 - prog(t, 20.3, 20.55))).toFixed(3);
+      cs.transform = `translate(${(c.x - 4).toFixed(2)}px, ${(c.y - 4).toFixed(2)}px) scale(${(1 - 0.18 * press).toFixed(4)})`;
+      cs.zIndex = 10;
+    }
+
+    // Outro
+    {
+      $('#outro').style.opacity = O.toFixed(3);
+      const lg = back(prog(t, 23.7, 24.35));
+      const wig = Math.sin(prog(t, 24.2, 25.2) * Math.PI * 3) * (1 - prog(t, 24.2, 25.2)) * 6;
+      $('#logo').style.transform = `scale(${lg.toFixed(4)}) rotate(${(wig + (1 - lg) * -20).toFixed(2)}deg)`;
+      $('#logo path').style.opacity = prog(t, 24.3, 24.5).toFixed(3);
+      const w = back(prog(t, 24.25, 24.75));
+      $('#o-word').style.opacity = clamp((t - 24.25) / 0.15).toFixed(3);
+      $('#o-word').style.transform = `translateY(${((1 - w) * 60).toFixed(2)}px)`;
+      const g = back(prog(t, 24.7, 25.15));
+      $('#o-tag').style.opacity = clamp((t - 24.7) / 0.15).toFixed(3);
+      $('#o-tag').style.transform = `translateY(${((1 - g) * 40).toFixed(2)}px)`;
+      const pl = back(prog(t, 25.25, 25.7));
+      $('#o-pill').style.opacity = clamp((t - 25.25) / 0.12).toFixed(3);
+      $('#o-pill').style.transform = `translateX(-50%) scale(${lerp(0.6, 1, pl).toFixed(4)})`;
+      bursts.forEach((b, i) => {
+        const e = out(prog(t, 23.8, 24.9));
+        const bob = Math.sin(t * 1.4 + i) * 10 * prog(t, 24.9, 25.5);
+        b.b.style.left = (960 - b.d / 2 + b.dx * e) + 'px';
+        b.b.style.top = (350 - b.d / 2 + b.dy * e + bob) + 'px';
+        b.b.style.opacity = clamp((t - 23.8) / 0.1).toFixed(3);
+        b.b.style.transform = `scale(${back(prog(t, 23.8, 24.3)).toFixed(4)})`;
+      });
+    }
+  };
+
+  window.renderFrame(0);
+  window.SCENE_READY = document.fonts.ready.then(() => true);
+
+  if (params.has('play')) {
+    const t0 = performance.now();
+    (function loop() { window.renderFrame(((performance.now() - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); })();
+  } else if (params.has('t')) {
+    window.renderFrame(+params.get('t'));
+  }
+})();
+</script>
+</body>
+</html>

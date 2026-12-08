@@ -122,9 +122,32 @@ de ~1 s ao clicar no ícone da barra de tarefas).
 - Idiomas inglês e português. Tarefa opcional "iniciar com o Windows" (HKCU `Run`).
 - Fecha o Popfold (`taskkill`) antes de instalar e de desinstalar. Ao desinstalar, pergunta se apaga as pastas do
   usuário (o padrão é **não**, para quem reinstalar).
+- **Dados de quem publica** (editor `acboer`, descrição, copyright, links) ficam no `Popfold.csproj` e no
+  `[Setup]` do `.iss`. Não remova: a 0.4.0, sem eles, levou 1/66 no VirusTotal (DeepInstinct, só aprendizado de
+  máquina, falso positivo); a 0.4.1, idêntica mas com os dados, deu 0/66.
 - O instalador **não é assinado**, então aparece "O Windows protegeu o computador" (*Mais informações → Executar
   assim mesmo*). Opções para assinar mais tarde: SignPath Foundation (gratuito para código aberto, precisa de
   aprovação) ou Azure Trusted Signing (pago, barato).
+
+### Site (popfold.app) e vídeo
+
+- O site é estático, em `site/` (HTML, CSS e JS puros, sem build). O workflow `.github/workflows/pages.yml`
+  publica no GitHub Pages a cada push em `main` que mexa em `site/`. Configuração única no GitHub:
+  *Settings → Pages → Source: GitHub Actions* e *Custom domain: popfold.app* (o `site/CNAME` já tem o domínio).
+  No registrador do domínio: registros A para `185.199.108.153`, `.109.153`, `.110.153` e `.111.153` (e AAAA
+  `2606:50c0:8000::153` a `8003::153`). Domínios `.app` só abrem com HTTPS, então marque *Enforce HTTPS* assim que
+  o GitHub emitir o certificado.
+- O botão de download consulta a API do GitHub e aponta direto para o `.exe` da última versão; se a consulta
+  falhar, cai na página de releases. Doações: preencha `donate` em `site/config.js` e a seção aparece sozinha.
+- A demonstração da página e o vídeo usam ícones genéricos de `site/assets/icons.js` (nada de logos reais).
+- O site é só em inglês.
+- Vídeo de 28 s com trilha sonora: a cena é `branding/video/overview.html` (abra com `?play` para ver; `&lang=pt`
+  tem os textos em português) e a música é `branding/video/soundtrack.js`, composta e sintetizada ali mesmo com Web
+  Audio (sem samples nem música de terceiros), com os "pops" sincronizados com a animação. Para gerar de novo:
+  `npm install --prefix <pasta temporária> puppeteer-core@24 mp4-muxer@5`, depois
+  `$env:VIDEO_DEPS="<pasta temporária>"; node branding/video/render.mjs en stills` (usa o Chrome instalado;
+  ~2 min; `pt` gera `popfold-overview-pt.mp4`). Se mudar algum tempo da animação, ajuste os efeitos no fim do
+  `soundtrack.js`.
 
 ## 6. Armadilhas (aprendidas do jeito difícil)
 
