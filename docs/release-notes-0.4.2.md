@@ -25,7 +25,3 @@ A reliability release: your folders are much harder to lose, and a few everyday 
 Download **Popfold-Setup-0.4.2.exe** below and run it. Installing over an older version keeps your folders. Requires Windows 10 (1809) or 11, 64-bit.
 
 Popfold isn't digitally signed yet, so Windows may say *"Windows protected your PC"*: click **More info** → **Run anyway**.
-
----
-
-**Em português:** versão de confiabilidade. Se o Popfold não conseguir ler a configuração ao abrir, ele não recomeça mais com as pastas de exemplo: não muda nada e pergunta se tenta de novo. Há um backup diário das suas pastas (últimos 7 dias), usado automaticamente se a configuração estragar. Novidades: **Mover para…** no menu do item, arrastar o último item de uma pasta, pastas que mantêm o lugar quando um monitor é desconectado, abrir o Popfold de novo mostra as Opções, opções gravadas na hora e ícones de sites buscados de novo quando a internet volta. Correções: sites `.com.br` ganham o nome certo, pastas fixadas com o mesmo nome não disputam o mesmo atalho e mover um item para uma pasta que já o tem não o apaga mais. Instale por cima: suas pastas são mantidas.

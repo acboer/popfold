@@ -50,7 +50,7 @@ roda os testes em todo push e pull request (no Windows). No Linux, para só comp
 **Lançar uma versão nova** (o GitHub monta e publica o instalador):
 
 1. Mude `<Version>` no `Popfold.csproj` (ex.: `0.3.1`).
-2. Crie `docs/release-notes-0.3.1.md` (texto da versão, em inglês, com um parágrafo em português no fim).
+2. Crie `docs/release-notes-0.3.1.md` (texto da versão, **só em inglês**; decisão de 16/12/2026).
 3. Commit, push e tag:
    ```powershell
    git tag v0.3.1
