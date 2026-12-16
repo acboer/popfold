@@ -20,12 +20,23 @@ public static class IconProvider
     private static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<ImageSource?>> UrlLoads = new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly Dictionary<string, DateTime> Failed = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(2);
+
     private static readonly HttpClient Http = CreateHttp();
+
+    /// <summary>A internet voltou: os ícones de site que falharam podem ser buscados de novo já.</summary>
+    public static void ForgetFailures()
+    {
+        foreach (var key in Failed.Keys) UrlLoads.Remove(key);
+        Failed.Clear();
+    }
 
     private static HttpClient CreateHttp()
     {
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
-        h.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Popfold/0.3");
+        // Ícones de site são pequenos: 1 MB já é muito (evita baixar um arquivo enorme por engano).
+        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 1024 * 1024 };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) {AppInfo.Name}/{UpdateChecker.CurrentText}");
         return h;
     }
 
@@ -51,12 +62,18 @@ public static class IconProvider
     public static Task<ImageSource?> LoadUrlIconAsync(FolderItem item)
     {
         string key = item.Kind + "|" + item.Path;
+        if (Failed.TryGetValue(key, out var failedAt) && DateTime.UtcNow - failedAt > RetryAfter)
+        {
+            Failed.Remove(key);
+            UrlLoads.Remove(key);
+        }
         if (!UrlLoads.TryGetValue(key, out var task))
         {
             task = LoadFaviconAsync(item.Path).ContinueWith(t =>
             {
                 var img = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
                 if (img != null) Cache[key] = img;
+                else Failed[key] = DateTime.UtcNow; // tenta de novo depois (sem internet ao ligar o PC, por exemplo)
                 return img;
             }, TaskScheduler.FromCurrentSynchronizationContext());
             UrlLoads[key] = task;

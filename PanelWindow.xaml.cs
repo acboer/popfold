@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -245,6 +246,25 @@ public partial class PanelWindow : Window
         Activate();
     }
 
+    /// <summary>"Mover para": monta a lista de pastas na hora (inclusive as que estão só na barra de tarefas).</summary>
+    private void ItemMoveTo_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem menu || !ReferenceEquals(e.OriginalSource, menu) || VmOf(menu) is not { } vm) return;
+        menu.Items.Clear();
+        foreach (var g in _app.Folders.Where(f => f != Group).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var target = g;
+            // TextBlock em vez de texto puro: um "_" no nome não vira tecla de atalho.
+            var mi = new MenuItem { Header = new TextBlock { Text = g.Name.Length > 0 ? g.Name : "…" } };
+            mi.Click += (_, _) => _app.MoveItem(Group, target, vm.Model);
+            menu.Items.Add(mi);
+        }
+        if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+        var create = new MenuItem { Header = L.NewFolderEllipsis };
+        create.Click += (_, _) => _app.MoveItemToNewFolder(Group, vm.Model);
+        menu.Items.Add(create);
+    }
+
     private void ItemRemove_Click(object sender, RoutedEventArgs e)
     {
         if (VmOf(sender) is not { } vm) return;
@@ -270,7 +290,7 @@ public partial class PanelWindow : Window
     {
         if (_dragging != null || _dragCandidate is not { } vm) return;
         if (e.LeftButton != MouseButtonState.Pressed) { _dragCandidate = null; return; }
-        if (Items.Count < 2) return;
+        // Mesmo com um item só dá para arrastar: ele pode ir para outra pasta (reordenar é que não faz sentido).
 
         var d = e.GetPosition(this) - _dragStart;
         if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance &&
