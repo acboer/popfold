@@ -58,8 +58,9 @@ public partial class FolderWindow : Window
 
         Width = CellWidth;
         Height = CellHeight;
-        Left = group.X ?? 0;
-        Top = group.Y ?? 0;
+        var pos = app.PositionFor(group); // pode ser uma vaga provisória se o monitor da pasta estiver desligado
+        Left = pos.X;
+        Top = pos.Y;
 
         // Dono = janela da área de trabalho (Progman): fica logo acima do papel de parede
         // e continua visível com Win+D / "Mostrar área de trabalho".
@@ -281,7 +282,18 @@ public partial class FolderWindow : Window
         Top = Math.Max(wa.Top, Math.Min(Top, wa.Bottom - ActualHeight));
         Group.X = Left;
         Group.Y = Top;
+        _app.PositionSaved(Group);
         _app.SaveConfig();
+        SendToBottom();
+    }
+
+    /// <summary>Reposiciona sem mudar a posição salva (telas mudaram).</summary>
+    public void MoveTo(Point p)
+    {
+        if (Math.Abs(Left - p.X) < 0.5 && Math.Abs(Top - p.Y) < 0.5) return;
+        _panel?.Close();
+        Left = p.X;
+        Top = p.Y;
         SendToBottom();
     }
 

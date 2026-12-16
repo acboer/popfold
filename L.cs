@@ -47,6 +47,10 @@ public static class L
     public static string PackagedWarning => T(
         "O Popfold foi aberto de dentro de outro aplicativo, e o Windows guardaria as suas pastas num lugar isolado daquele aplicativo.\n\nAbra o Popfold pelo menu Iniciar, pelo Explorador de Arquivos ou por um terminal do Windows.",
         "Popfold was opened from inside another app, and Windows would store your folders in that app's isolated storage.\n\nOpen Popfold from the Start menu, File Explorer or a Windows terminal.");
+    public static string PinFailedTitle => T("Não deu para fixar", "Couldn't pin");
+    public static string PinFailedText => T(
+        "O atalho da pasta não pôde ser criado. Tente de novo; se continuar, veja o error.log na pasta de dados.",
+        "The folder's shortcut couldn't be created. Try again; if it keeps failing, see error.log in the data folder.");
     public static string FolderGoneTitle => T("Popfold não encontrada", "Popfold not found");
     public static string FolderGoneText => T("Esta Popfold foi excluída. Clique com o botão direito no ícone da barra de tarefas → Desafixar.", "This Popfold was deleted. Right-click its taskbar icon → Unpin.");
     public static string QuitApp => T($"Sair do {AppInfo.Name}", $"Quit {AppInfo.Name}");
@@ -67,6 +71,12 @@ public static class L
     public static string OpenFileLocation => T("Abrir local do arquivo", "Open file location");
     public static string RenameItem => T("Renomear…", "Rename…");
     public static string RemoveFromFolder => T("Remover da pasta", "Remove from folder");
+    public static string MoveTo => T("Mover para", "Move to");
+    public static string NewFolderEllipsis => T("Nova pasta…", "New folder…");
+    public static string AlreadyInFolderTitle => T("Já está lá", "Already there");
+    public static string AlreadyInFolderText(string item, string folder) => T(
+        $"\"{item}\" já está em \"{folder}\". Nada foi movido.",
+        $"\"{item}\" is already in \"{folder}\". Nothing was moved.");
     public static string RenameTitle => T("Renomear", "Rename");
     public static string ItemNamePrompt => T("Nome do item:", "Item name:");
     public static string Ok => "OK";
@@ -78,6 +88,21 @@ public static class L
     public static string FirstRunText => T(
         "Clique numa pasta para abrir. Arraste atalhos para dentro dela. Clique com o botão direito para mais opções.",
         "Click a folder to open it. Drag shortcuts onto it. Right-click for more options.");
+
+    // ---- Configuração ----
+    public static string ConfigUnreadable(string detail) => T(
+        "O Popfold não conseguiu ler as suas pastas (o arquivo config.json está em uso por outro programa ou sem permissão).\n\n" +
+        "Nada foi alterado. Clique em OK para tentar de novo ou em Cancelar para sair.\n\n" + detail,
+        "Popfold couldn't read your folders (config.json is in use by another program or access was denied).\n\n" +
+        "Nothing was changed. Click OK to try again or Cancel to quit.\n\n" + detail);
+    public static string ConfigRestoredTitle => T("Pastas recuperadas do backup", "Folders restored from backup");
+    public static string ConfigRestoredText => T(
+        "O arquivo de configuração estava danificado. Suas pastas voltaram do backup mais recente; o arquivo danificado foi guardado na pasta de dados.",
+        "The settings file was damaged. Your folders were restored from the latest backup; the damaged file was kept in the data folder.");
+    public static string ConfigResetTitle => T("Configuração danificada", "Settings file damaged");
+    public static string ConfigResetText => T(
+        "O arquivo de configuração estava danificado e não havia backup. Começamos com as pastas de exemplo; o arquivo antigo foi guardado na pasta de dados (config.json.broken-…).",
+        "The settings file was damaged and there was no backup. Popfold started with the sample folders; the old file was kept in the data folder (config.json.broken-…).");
 
     // ---- Bandeja ----
     public static string StartWithWindows => T("Iniciar com o Windows", "Start with Windows");

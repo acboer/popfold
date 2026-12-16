@@ -95,6 +95,10 @@
                                                   Visibility="{Binding FileVisibility}" />
                                         <Separator />
                                         <MenuItem Header="{x:Static local:L.RenameItem}" Click="ItemRename_Click" />
+                                        <MenuItem Header="{x:Static local:L.MoveTo}" SubmenuOpened="ItemMoveTo_SubmenuOpened">
+                                            <!-- Preenchido ao abrir; o item provisório só faz a seta do submenu aparecer. -->
+                                            <MenuItem Header="…" IsEnabled="False" />
+                                        </MenuItem>
                                         <MenuItem Header="{x:Static local:L.RemoveFromFolder}" Click="ItemRemove_Click" />
                                     </ContextMenu>
                                 </Button.ContextMenu>

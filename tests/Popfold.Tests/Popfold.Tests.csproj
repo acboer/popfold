@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Testes da lógica que não depende do Windows (config, nomes, mover itens). Os arquivos são compilados direto
+    da pasta do app, sem referenciar o Popfold.csproj (WPF): assim os testes rodam em qualquer sistema, inclusive no
+    GitHub Actions em Linux. Rodar: dotnet test tests/Popfold.Tests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Popfold.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Core/*.cs" Link="App/%(Filename)%(Extension)" />
+    <Compile Include="../../L.cs" Link="App/L.cs" />
+    <Compile Include="../../UpdateChecker.cs" Link="App/UpdateChecker.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>

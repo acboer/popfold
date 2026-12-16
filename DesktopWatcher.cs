@@ -38,6 +38,9 @@ internal sealed class DesktopWatcher : IDisposable
 
     private void Handle(string path)
     {
+        // O modelo do menu Novo é vazio. Um .popfold com conteúdo não veio de "Novo > Popfold"
+        // (ex.: arquivo copiado ou sincronizado): fica onde está.
+        if (!IsEmptyFile(path)) return;
         _onNewFolder();
         // O Explorer ainda está mexendo no arquivo (modo renomear): apaga com algumas tentativas.
         _ = Task.Run(async () =>
@@ -63,6 +66,12 @@ internal sealed class DesktopWatcher : IDisposable
             await Task.Delay(1200);
             if (!File.Exists(path)) Native.RefreshDesktop();
         });
+    }
+
+    internal static bool IsEmptyFile(string path)
+    {
+        try { return new FileInfo(path).Length == 0; }
+        catch { return false; }
     }
 
     private static void Notify(string path)

@@ -33,8 +33,9 @@ public partial class SettingsWindow : Window
             S.Transparency = (int)TransparencySlider.Value;
             TransparencyValue.Text = $"{S.Transparency}%";
             _app.ApplyAppearance();
+            ScheduleSave();
         };
-        GlassCheck.Click += (_, _) => { S.Glass = GlassCheck.IsChecked == true; _app.ApplyAppearance(); };
+        GlassCheck.Click += (_, _) => { S.Glass = GlassCheck.IsChecked == true; _app.ApplyAppearance(); ScheduleSave(); };
         StyleLightRadio.Checked += (_, _) => SetStyle("light");
         StyleDarkRadio.Checked += (_, _) => SetStyle("dark");
         LangAutoRadio.Checked += (_, _) => SetLanguage("auto");
@@ -44,12 +45,29 @@ public partial class SettingsWindow : Window
         UpdateCheck.Click += (_, _) =>
         {
             S.CheckUpdates = UpdateCheck.IsChecked == true;
+            ScheduleSave();
             if (S.CheckUpdates) _ = _app.CheckForUpdatesAsync(manual: false);
         };
         NewVersionText.MouseLeftButtonUp += (_, _) => _app.OpenUpdatePage();
         _app.UpdateStateChanged += ShowNewVersion;
         CloseButton.Click += (_, _) => Close();
-        Closed += (_, _) => { _app.UpdateStateChanged -= ShowNewVersion; _app.SaveConfig(); };
+        Closed += (_, _) =>
+        {
+            _app.UpdateStateChanged -= ShowNewVersion;
+            _saveTimer.Stop();
+            _app.SaveConfig();
+        };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); _app.SaveConfig(); };
+    }
+
+    // Grava pouco depois de cada mudança (o controle deslizante dispara muitas): antes só gravava ao fechar,
+    // e a escolha se perdia se o Popfold fosse fechado com a janela aberta (por exemplo, pelo instalador).
+    private readonly System.Windows.Threading.DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+
+    private void ScheduleSave()
+    {
+        _saveTimer.Stop();
+        _saveTimer.Start();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -71,6 +89,7 @@ public partial class SettingsWindow : Window
         if (_loading) return;
         S.Style = style;
         _app.ApplyAppearance();
+        ScheduleSave();
     }
 
     private void SetLanguage(string language)
