@@ -30,6 +30,7 @@ public static class Program
                 ShellIntegration.SignalNewFolder();
                 return 0;
             }
+            if (args.Length == 0) { ShellIntegration.SignalShowOptions(); return 0; } // aberto de novo pelo menu Iniciar
         }
 
         // Aberto de dentro de um app empacotado (MSIX)? O Windows desviaria %AppData% e o registro para uma
@@ -47,23 +48,25 @@ public static class Program
     }
 
     /// <summary>
-    /// Testa na prática: grava um arquivinho em %AppData%\Popfold e vê se ele foi parar na pasta particular
+    /// Testa na prática: grava um arquivinho em %AppData% e vê se ele foi parar na pasta particular
     /// de algum app empacotado (%LocalAppData%\Packages\*\LocalCache\Roaming). Isso acontece mesmo quando
     /// o processo não tem identidade de pacote, então perguntar ao Windows não basta.
     /// </summary>
     private static bool RunningInsidePackage()
     {
-        string probe = "probe-" + Guid.NewGuid().ToString("N");
-        string path = System.IO.Path.Combine(ConfigStore.DataDir, probe);
+        // A sonda fica direto em %AppData%, não em %AppData%\Popfold: criar a pasta do Popfold aqui impedia a
+        // migração dos dados da versão "Smart Folders" (a pasta nova já existiria, vazia).
+        string probe = "Popfold-probe-" + Guid.NewGuid().ToString("N");
+        string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string path = System.IO.Path.Combine(roaming, probe);
         try
         {
-            System.IO.Directory.CreateDirectory(ConfigStore.DataDir);
             System.IO.File.WriteAllBytes(path, Array.Empty<byte>());
             string packages = System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
             if (!System.IO.Directory.Exists(packages)) return false;
             foreach (var pkg in System.IO.Directory.EnumerateDirectories(packages))
-                if (System.IO.File.Exists(System.IO.Path.Combine(pkg, @"LocalCache\Roaming", AppInfo.Name, probe)))
+                if (System.IO.File.Exists(System.IO.Path.Combine(pkg, @"LocalCache\Roaming", probe)))
                     return true;
             return false;
         }

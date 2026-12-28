@@ -1,6 +1,6 @@
 # Popfold: notas de desenvolvimento
 
-Tudo o que foi decidido e aprendido no desenvolvimento do Popfold até a versão 0.4.0, para continuar o trabalho
+Tudo o que foi decidido e aprendido no desenvolvimento do Popfold até a versão 0.4.2, para continuar o trabalho
 em outra conta (ou outro computador) sem perder o contexto.
 As regras curtas para o Claude Code estão em [`CLAUDE.md`](../CLAUDE.md); este arquivo é a versão completa.
 
@@ -11,8 +11,8 @@ tarefas. Cada pasta mostra uma prévia 2×2 dos apps; um clique abre um painel c
 num item o executa.
 
 - Repositório público: <https://github.com/acboer/popfold> (licença MIT).
-- Versão atual: **0.4.0** (0.3.0 foi a primeira pública, 25/11/2026).
-- O nome antigo do projeto era "Smart Folders"; o app migra sozinho os dados da pasta antiga (`ConfigStore.cs`).
+- Versão atual: **0.4.2** (0.3.0 foi a primeira pública, 25/11/2026).
+- O nome antigo do projeto era "Smart Folders"; o app migra sozinho os dados da pasta antiga (`Core/ConfigStore.cs`).
 
 ## 2. Ambiente
 
@@ -32,6 +32,7 @@ A memória automática do Claude fica na conta antiga; o que importava dela est�
 
 ```powershell
 dotnet build -c Release                     # compila
+dotnet test tests/Popfold.Tests             # testes da lógica sem WPF (config, nomes, mover itens)
 .\tools\build-installer.ps1                 # publish self-contained + Inno Setup → dist\Popfold-Setup-<versão>.exe
 ```
 
@@ -39,6 +40,12 @@ dotnet build -c Release                     # compila
 dentro do Claude** (ver seção 6). Só pode rodar uma instância (mutex `Local\Popfold.SingleInstance`): feche o
 Popfold instalado (ícone da bandeja → *Quit*) antes de abrir a versão de teste. As duas usam os mesmos dados em
 `%AppData%\Popfold`.
+
+**Testes automáticos:** `tests/Popfold.Tests` compila direto os arquivos de `Core/` (mais `L.cs` e
+`UpdateChecker.cs`), sem referenciar o projeto WPF, e roda em qualquer sistema. Por isso `Core/` não pode usar
+WPF/WinForms: regra de negócio nova que dê para testar vai para lá. O workflow `.github/workflows/ci.yml` compila e
+roda os testes em todo push e pull request (no Windows). No Linux, para só compilar o app:
+`dotnet build -c Release -p:EnableWindowsTargeting=true`.
 
 **Lançar uma versão nova** (o GitHub monta e publica o instalador):
 
@@ -80,7 +87,8 @@ de ~1 s ao clicar no ícone da barra de tarefas).
 | `IconProvider.cs`, `DropParser.cs`, `ShellLauncher.cs` | Ícones, interpretar o que foi arrastado, executar itens |
 | `UpdateChecker.cs` | Consulta `api.github.com/repos/acboer/popfold/releases/latest` e compara com a versão do exe |
 | `TrayIcon.cs` | Ícone e menu da bandeja, balões (com ação ao clicar) |
-| `ConfigStore.cs`, `Models.cs` | `config.json` e o modelo de dados |
+| `Core/ConfigStore.cs`, `Core/Models.cs` | `config.json`, backups e o modelo de dados (ver "Leitura do config" abaixo) |
+| `Core/FolderEdits.cs`, `Core/UrlNames.cs`, `Core/LinkNames.cs` | Regras puras e testadas: item repetido, mover item, nome de site, nome do `.lnk` |
 | `L.cs` | Textos em inglês e português (`L.Apply("auto")` escolhe pelo idioma do Windows) |
 | `Native.cs` | P/Invoke (Win32) |
 | `installer/` | Script do Inno Setup e o modelo vazio do menu Novo |
@@ -93,7 +101,22 @@ de ~1 s ao clicar no ícone da barra de tarefas).
   OnDesktop). Cada item tem Name, Path, Kind e Arguments.
 - `shortcuts\`: cópias dos atalhos arrastados (por isso dá para apagar os originais da área de trabalho).
 - `icons\`: cache de ícones. `taskbar\`: ícones gerados das pastas fixadas e dos itens da jump list.
+- `backups\`: `config-AAAAMMDD.json`, uma cópia por dia do último config lido com sucesso (guarda 7).
+- `config.json.broken-*`: cópia de um config corrompido, guardada antes de qualquer coisa ser gravada.
 - `open-request`: arquivo temporário usado no `--open` entre instâncias.
+
+**Leitura do config** (desde a 0.4.2, `ConfigStore.Load`):
+- Arquivo em uso ou sem permissão (tenta 5× em 1 s): o app **não grava nada** e pergunta se tenta de novo ou sai.
+  Antes, qualquer erro virava "pastas de exemplo", gravadas por cima das do usuário.
+- JSON corrompido: guarda `config.json.broken-*` e volta do backup mais recente; sem backup, pastas de exemplo
+  (e um balão avisa nos dois casos). Se nem a cópia der para fazer, trata como "em uso".
+- `App.SaveConfig` não grava antes de a leitura dar certo e devolve `false` se falhar. Atalhos guardados em
+  `shortcuts\` só são apagados depois de gravar o config sem eles.
+- Nulos e Ids de pasta repetidos (config editado à mão) são consertados ao ler.
+
+**Posição das pastas e monitores:** se a posição salva de uma pasta não cai em nenhum monitor ligado (notebook fora
+do dock), ela aparece numa vaga livre, mas `X`/`Y` no config **não mudam** (`App._displaced`). Quando o monitor volta
+(`DisplaySettingsChanged`), a pasta volta ao lugar. Arrastar a pasta grava a posição nova.
 
 **Barra de tarefas:**
 - Cada pasta fixada vira `%AppData%\Microsoft\Windows\Start Menu\Programs\Popfold\<nome>.lnk`. O atalho tem o
@@ -200,8 +223,21 @@ de ~1 s ao clicar no ícone da barra de tarefas).
   (`v0.5.0-beta`) são ignoradas. Para testar o aviso sem publicar nada, compile uma cópia "antiga":
   `dotnet build -c Release -p:Version=0.2.9 -p:OutputPath='bin\UpdateTest\'`.
 - Doações: **ainda não**. Quando quiser, criar `.github/FUNDING.yml` (GitHub Sponsors, Ko-fi, etc.).
+- **0.4.2** (dez/2026): versão de confiabilidade, a partir de duas revisões de código (Claude e Codex). Config
+  ilegível não é mais sobrescrito, backups diários, posições preservadas sem o monitor, "Mover para" no menu do
+  item, arrastar o último item, nomes de sites `.com.br`, `.lnk` de pastas com o mesmo nome, favicons que falharam
+  são buscados de novo, abrir o Popfold de novo mostra as Opções, Opções gravadas na hora, testes e CI.
 
 ## 8. Ideias e pendências
+
+Plano combinado em 16/12/2026 depois da auditoria (o parecer completo está no projeto do Claude):
+- **0.5.0:** Ids estáveis nos itens e jump list por Id (hoje é por índice: depois de reordenar, um item antigo da
+  lista pode abrir o vizinho), itens repetidos ao arrastar o mesmo atalho duas vezes, ganchos de mouse/teclado numa
+  thread própria (hoje rodam na thread da interface), DPI por monitor no Novo > Popfold e no painel aberto pela
+  barra, parar de gravar o menu Novo em HKCU, eventos entre instâncias criados antes do mutex. Busca ao digitar,
+  desfazer a última ação, Ctrl+clique abre sem fechar o painel, "Usar como capa".
+- **0.6:** Enviar para → Popfold, selo de atalho quebrado, backup em `.zip`, atalho global, cor por pasta, escolher
+  o ícone de um item, opção de não buscar ícones na internet.
 
 - Assinatura digital do instalador (ver seção 5).
 - Doações (`FUNDING.yml`).

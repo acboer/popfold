@@ -1,0 +1,29 @@
+# Builds the app and runs the tests on every push and pull request (the release workflow only runs on tags).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['site/**', 'branding/**', '**.md']
+  pull_request:
+    paths-ignore: ['site/**', 'branding/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build Popfold.csproj -c Release
+
+      - name: Test
+        run: dotnet test tests/Popfold.Tests -c Release --logger "console;verbosity=normal"

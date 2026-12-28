@@ -18,6 +18,7 @@ internal static class ShellIntegration
     private const string EventName = @"Local\Popfold.NewFolder";
 
     private const string OpenEventName = @"Local\Popfold.OpenFolder";
+    private const string OptionsEventName = @"Local\Popfold.ShowOptions";
     private static string OpenRequestPath => Path.Combine(ConfigStore.DataDir, "open-request");
 
     private static readonly System.Collections.Generic.List<EventWaitHandle> _events = new();
@@ -102,6 +103,11 @@ internal static class ShellIntegration
         catch { return; }
         Signal(OpenEventName);
     }
+
+    /// <summary>Popfold aberto de novo (menu Iniciar) com ele já rodando: a instância aberta mostra as Opções.</summary>
+    public static void SignalShowOptions() => Signal(OptionsEventName);
+
+    public static void ListenForShowOptions(Action onRequest) => Listen(OptionsEventName, onRequest);
 
     private static void Signal(string eventName)
     {

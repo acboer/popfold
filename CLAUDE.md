@@ -22,5 +22,6 @@ The user speaks Portuguese; the app UI is English + Portuguese (`L.cs`), the Git
 
 ```powershell
 dotnet build -c Release
+dotnet test tests/Popfold.Tests  # pure logic in Core/ (no WPF); runs on Linux too
 .\tools\build-installer.ps1      # → dist\Popfold-Setup-<version>.exe (needs Inno Setup 6)
 ```

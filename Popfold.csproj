@@ -20,8 +20,8 @@
     <Copyright>Copyright (c) 2026 acboer. MIT License.</Copyright>
     <Description>Android/iOS-style folders for the Windows desktop and taskbar.</Description>
     <PackageProjectUrl>https://github.com/acboer/popfold</PackageProjectUrl>
-    <Version>0.4.1</Version>
-    <!-- "Versão do produto" limpa (0.4.1), sem o hash do commit colado. -->
+    <Version>0.4.2</Version>
+    <!-- "Versão do produto" limpa (0.4.2), sem o hash do commit colado. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Só as mensagens do .NET em português (inglês já vem embutido): instalador bem menor. -->
     <SatelliteResourceLanguages>pt-BR;pt</SatelliteResourceLanguages>
@@ -30,6 +30,13 @@
     <NoWarn>$(NoWarn);WFO0003;WPF0001</NoWarn>
     <StartupObject>Popfold.Program</StartupObject>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Os testes têm projeto próprio (tests/), que compila os arquivos de Core/ sem WPF. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+    <Page Remove="tests/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Popfold.ico" />

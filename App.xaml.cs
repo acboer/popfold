@@ -42,9 +42,13 @@ public partial class App : Application
         _mutex = new Mutex(true, @"Local\Popfold.SingleInstance", out bool created);
         if (!created)
         {
-            // Já está rodando: "Novo > Popfold" pede à instância aberta para criar a pasta.
+            // Já está rodando: "Novo > Popfold" pede à instância aberta para criar a pasta;
+            // aberto de novo pelo menu Iniciar, mostra as Opções (antes não acontecia nada).
             if (newFolderRequested) ShellIntegration.SignalNewFolder();
-            if (openId != null) ShellIntegration.SignalOpenFolder(openId);
+            else if (openId != null) ShellIntegration.SignalOpenFolder(openId);
+            else ShellIntegration.SignalShowOptions();
+            _mutex.Dispose();
+            _mutex = null;
             Shutdown();
             return;
         }
@@ -55,7 +59,16 @@ public partial class App : Application
         StartupManager.MigrateFromOldName();
 
         L.Apply("auto");
-        Config = ConfigStore.Load(out bool firstRun);
+        var load = LoadConfigOrAsk();
+        if (load == null)
+        {
+            // O usuário preferiu sair: nada foi gravado, as pastas continuam intactas no disco.
+            Shutdown();
+            return;
+        }
+        Config = load.Config;
+        _configLoaded = true;
+        bool firstRun = load.Status == ConfigLoadStatus.New;
         L.Apply(Config.Settings.Language);
 
         Wallpaper.Reload();
@@ -74,8 +87,12 @@ public partial class App : Application
         ShellIntegration.ListenForNewFolder(() => Dispatcher.BeginInvoke(AddFolderFromShell));
         _desktopWatcher = new DesktopWatcher(() => Dispatcher.BeginInvoke(AddFolderFromShell));
         ShellIntegration.ListenForOpenFolder(id => Dispatcher.BeginInvoke(() => OpenFromTaskbar(id)));
+        ShellIntegration.ListenForShowOptions(() => Dispatcher.BeginInvoke(ShowSettings));
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
 
         if (firstRun) _tray.ShowTip(L.FirstRunTitle, L.FirstRunText);
+        else if (load.Status == ConfigLoadStatus.RestoredFromBackup) _tray.ShowTip(L.ConfigRestoredTitle, L.ConfigRestoredText);
+        else if (load.Status == ConfigLoadStatus.ResetAfterCorruption) _tray.ShowTip(L.ConfigResetTitle, L.ConfigResetText);
         if (newFolderRequested) AddFolderFromShell();
         if (openId != null) Dispatcher.BeginInvoke(() => OpenFromTaskbar(openId), DispatcherPriority.ApplicationIdle);
 
@@ -92,15 +109,26 @@ public partial class App : Application
     /// <summary>"Fixar na barra de tarefas…": cria o atalho e mostra onde ele está para o usuário fixar.</summary>
     public async void PinToTaskbar(FolderGroup g)
     {
+        bool wasPinned = g.Taskbar;
         try
         {
             g.Taskbar = true;
+            if (_taskbarTimers.Remove(g.Id, out var pending)) pending.Stop(); // esta atualização já cobre a pendente
+            // null = outra atualização começou enquanto os ícones carregavam (tenta de novo) ou a pasta foi excluída.
+            string? lnk = null;
+            for (int i = 0; i < 3 && lnk == null && Config.Folders.Contains(g); i++)
+                lnk = await TaskbarPins.UpdateAsync(g, NewTaskbarGeneration(g));
+            if (lnk == null) return;
             SaveConfig();
-            string lnk = await TaskbarPins.UpdateAsync(g);
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{lnk}\"");
             _tray?.ShowTip(L.PinTipTitle, L.PinTipText(g.Name));
         }
-        catch (Exception ex) { Log(ex); }
+        catch (Exception ex)
+        {
+            Log(ex);
+            g.Taskbar = wasPinned; // sem atalho, "Deixar só na barra de tarefas" esconderia a pasta de vez
+            _tray?.ShowTip(L.PinFailedTitle, L.PinFailedText);
+        }
     }
 
     /// <summary>Mostra a pasta na área de trabalho ou deixa só na barra de tarefas.</summary>
@@ -139,10 +167,24 @@ public partial class App : Application
             t.Stop();
             _taskbarTimers.Remove(g.Id);
             if (!Config.Folders.Contains(g)) return;
-            try { await TaskbarPins.UpdateAsync(g); }
+            try { await TaskbarPins.UpdateAsync(g, NewTaskbarGeneration(g)); }
             catch (Exception ex) { Log(ex); }
         };
         t.Start();
+    }
+
+    private readonly Dictionary<string, int> _taskbarGeneration = new();
+
+    /// <summary>
+    /// Marca uma nova atualização da barra para a pasta. A função devolvida diz se ela ainda vale: deixa de valer
+    /// se a pasta for excluída, desafixada ou se outra atualização começar enquanto os ícones carregam.
+    /// </summary>
+    private Func<bool> NewTaskbarGeneration(FolderGroup g)
+    {
+        int gen = _taskbarGeneration.TryGetValue(g.Id, out int cur) ? cur + 1 : 1;
+        _taskbarGeneration[g.Id] = gen;
+        return () => g.Taskbar && Config.Folders.Contains(g) &&
+                     _taskbarGeneration.TryGetValue(g.Id, out int now) && now == gen;
     }
 
     /// <summary>Clique na Popfold fixada: abre o painel logo acima do ícone (onde está o mouse).</summary>
@@ -161,15 +203,15 @@ public partial class App : Application
     internal static void DiscardPopfoldFiles(string[] args)
     {
         foreach (var arg in args)
-            if (arg.EndsWith(".popfold", StringComparison.OrdinalIgnoreCase))
-                try { File.Delete(arg); } catch { }
+            if (arg.EndsWith(".popfold", StringComparison.OrdinalIgnoreCase) && DesktopWatcher.IsEmptyFile(arg))
+                try { File.Delete(arg); } catch { } // só o arquivo vazio criado pelo menu Novo
     }
 
     internal static void RunFromJumpList(string id, string index)
     {
         try
         {
-            var cfg = ConfigStore.Load(out _);
+            var cfg = ConfigStore.Load(readOnly: true).Config;
             var g = cfg.Folders.FirstOrDefault(f => f.Id == id);
             if (g != null && int.TryParse(index, out int i) && i >= 0 && i < g.Items.Count)
                 ShellLauncher.Launch(g.Items[i]);
@@ -194,6 +236,7 @@ public partial class App : Application
     {
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
         _selection?.Dispose();
         _tray?.Dispose();
         ShellIntegration.StopListening();
@@ -202,10 +245,30 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    public void SaveConfig()
+    private bool _configLoaded;
+
+    /// <summary>Grava o config.json. Retorna false se não conseguiu (o erro vai para o error.log).</summary>
+    public bool SaveConfig()
     {
-        try { ConfigStore.Save(Config); }
-        catch (Exception ex) { Log(ex); }
+        if (!_configLoaded) return false; // nunca grava sem ter lido as pastas do usuário
+        try { ConfigStore.Save(Config); return true; }
+        catch (Exception ex) { Log(ex); return false; }
+    }
+
+    /// <summary>
+    /// Lê o config.json. Se o arquivo existir mas não puder ser lido (em uso por outro programa, sem permissão),
+    /// pergunta se tenta de novo; null = sair sem gravar nada.
+    /// </summary>
+    private static ConfigLoadResult? LoadConfigOrAsk()
+    {
+        while (true)
+        {
+            var r = ConfigStore.Load();
+            if (r.CanSave) return r;
+            var answer = MessageBox.Show(L.ConfigUnreadable(r.Detail ?? ""), AppInfo.Name,
+                MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.OK);
+            if (answer != MessageBoxResult.OK) return null;
+        }
     }
 
     // ---------- Aparência / idioma ----------
@@ -304,7 +367,24 @@ public partial class App : Application
             Dispatcher.BeginInvoke(ScheduleWallpaperReload);
     }
 
-    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(ScheduleWallpaperReload);
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>
+    {
+        ScheduleWallpaperReload();
+        ScheduleRelayout();
+    });
+
+    /// <summary>A internet voltou: tenta de novo os ícones de sites que falharam (ex.: o PC ligou antes do Wi-Fi).</summary>
+    private void OnNetworkAvailabilityChanged(object? sender, System.Net.NetworkInformation.NetworkAvailabilityEventArgs e)
+    {
+        if (!e.IsAvailable) return;
+        Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5)); // DNS e afins ainda estão subindo
+            IconProvider.ForgetFailures();
+            foreach (var g in Config.Folders.Where(g => g.Items.Any(i => i.Kind == ItemKind.Url)).ToList())
+                NotifyChanged(g);
+        });
+    }
 
     /// <summary>Recarrega o papel de parede com um pequeno atraso (o Windows avisa antes de gravar o arquivo).</summary>
     private void ScheduleWallpaperReload()
@@ -435,12 +515,15 @@ public partial class App : Application
 
         foreach (var g in groups)
         {
-            foreach (var item in g.Items) ConfigStore.DeleteIfStored(item.Path);
             if (g.Taskbar) try { TaskbarPins.Remove(g); } catch (Exception ex) { Log(ex); }
             Config.Folders.Remove(g);
             if (_windows.TryGetValue(g.Id, out var w)) w.CloseIntentionally();
         }
-        SaveConfig();
+        // Só apaga os atalhos guardados depois que o config.json sem as pastas foi gravado: se a gravação falhar,
+        // o config antigo continua apontando para atalhos que ainda existem.
+        if (SaveConfig())
+            foreach (var g in groups)
+                foreach (var item in g.Items) ConfigStore.DeleteIfStored(item.Path);
     }
 
     public void AddItems(FolderGroup g, IEnumerable<FolderItem> items)
@@ -448,7 +531,7 @@ public partial class App : Application
         bool changed = false;
         foreach (var item in items)
         {
-            if (g.Items.Any(i => string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
+            if (FolderEdits.Contains(g.Items, item))
             {
                 ConfigStore.DeleteIfStored(item.Path);
                 continue;
@@ -462,26 +545,47 @@ public partial class App : Application
     public void RemoveItem(FolderGroup g, FolderItem item)
     {
         g.Items.Remove(item);
-        ConfigStore.DeleteIfStored(item.Path);
-        SaveConfig();
+        if (SaveConfig()) ConfigStore.DeleteIfStored(item.Path);
         NotifyChanged(g);
     }
 
     /// <summary>
-    /// Move um item de uma pasta para outra (arrastado do painel). O atalho guardado em shortcuts\ continua o mesmo,
-    /// então nada é apagado. Se o destino já tem o mesmo caminho, o item só sai da origem.
+    /// Move um item de uma pasta para outra (arrastando ou pelo menu "Mover para"). O atalho guardado em shortcuts\
+    /// continua o mesmo, então nada é apagado. Se o destino já tem o mesmo item, nada muda e um balão avisa.
     /// </summary>
     public bool MoveItem(FolderGroup from, FolderGroup to, FolderItem item)
     {
-        if (from == to || !from.Items.Contains(item)) return false;
-        from.Items.Remove(item);
-        if (!to.Items.Any(i => string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
-            to.Items.Add(item);
+        switch (FolderEdits.Move(from, to, item))
+        {
+            case FolderEdits.MoveResult.Moved:
+                SaveConfig();
+                NotifyChanged(from);
+                NotifyChanged(to);
+                return true;
+            case FolderEdits.MoveResult.AlreadyThere:
+                _tray?.ShowTip(L.AlreadyInFolderTitle, L.AlreadyInFolderText(item.Name, to.Name));
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>"Mover para → Nova pasta": cria a pasta ao lado da origem, move o item e abre para dar nome.</summary>
+    public void MoveItemToNewFolder(FolderGroup from, FolderItem item)
+    {
+        if (!from.Items.Contains(item)) return;
+        var g = new FolderGroup { Name = L.NewFolder };
+        var p = NextFreeSlot();
+        g.X = p.X; g.Y = p.Y;
+        Config.Folders.Add(g);
+        FolderEdits.Move(from, g, item);
         SaveConfig();
         NotifyChanged(from);
-        NotifyChanged(to);
-        return true;
+        ShowFolder(g).OpenPanel(rename: true);
     }
+
+    /// <summary>Todas as pastas, para o menu "Mover para".</summary>
+    public IReadOnlyList<FolderGroup> Folders => Config.Folders;
 
     public void NotifyChanged(FolderGroup g)
     {
@@ -504,19 +608,62 @@ public partial class App : Application
 
     // ---------- Posicionamento ----------
 
+    /// <summary>
+    /// Pastas cuja posição salva está fora das telas ligadas agora (ex.: notebook fora do dock). Elas aparecem
+    /// numa vaga livre, mas a posição salva não muda: quando a tela voltar, voltam para o lugar delas.
+    /// </summary>
+    private readonly Dictionary<string, Point> _displaced = new();
+
     private void EnsurePositions()
     {
-        var vs = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                          SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-        foreach (var g in Config.Folders)
-        {
-            if (g.X is double x && g.Y is double y && vs.Contains(new Point(x + 40, y + 40))) continue;
-            g.X = null; g.Y = null;
-        }
-        foreach (var g in Config.Folders.Where(g => g.X == null))
+        foreach (var g in Config.Folders.Where(g => g.X == null || g.Y == null))
         {
             var p = NextFreeSlot();
             g.X = p.X; g.Y = p.Y;
+        }
+        foreach (var g in Config.Folders)
+            if (!IsOnSomeScreen(g.X!.Value, g.Y!.Value)) _displaced[g.Id] = NextFreeSlot();
+    }
+
+    /// <summary>Onde a janela da pasta deve aparecer agora (DIPs).</summary>
+    public Point PositionFor(FolderGroup g) =>
+        _displaced.TryGetValue(g.Id, out var p) ? p : new Point(g.X ?? 0, g.Y ?? 0);
+
+    /// <summary>O usuário arrastou a pasta: a posição nova passa a ser a salva.</summary>
+    public void PositionSaved(FolderGroup g) => _displaced.Remove(g.Id);
+
+    /// <summary>A célula da pasta (pelo centro do ícone) está dentro da área útil de algum monitor?</summary>
+    private static bool IsOnSomeScreen(double x, double y)
+    {
+        double scale = Native.GetDpiForSystem() / 96.0;
+        var c = new System.Drawing.Point((int)((x + FolderWindow.CellWidth / 2) * scale),
+                                         (int)((y + FolderWindow.BoxCenterY) * scale));
+        return System.Windows.Forms.Screen.AllScreens.Any(s => s.WorkingArea.Contains(c));
+    }
+
+    private DispatcherTimer? _relayoutTimer;
+
+    /// <summary>Telas mudaram (monitor ligado/desligado, resolução): reposiciona com um pequeno atraso.</summary>
+    private void ScheduleRelayout()
+    {
+        _relayoutTimer?.Stop();
+        _relayoutTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _relayoutTimer.Tick += (_, _) => { _relayoutTimer.Stop(); RelayoutForScreens(); };
+        _relayoutTimer.Start();
+    }
+
+    private void RelayoutForScreens()
+    {
+        foreach (var g in Config.Folders)
+        {
+            if (g.X is not double x || g.Y is not double y) continue;
+            if (IsOnSomeScreen(x, y)) _displaced.Remove(g.Id);
+            else if (!_displaced.TryGetValue(g.Id, out var d) || !IsOnSomeScreen(d.X, d.Y))
+            {
+                _displaced.Remove(g.Id);
+                _displaced[g.Id] = NextFreeSlot();
+            }
+            if (_windows.TryGetValue(g.Id, out var w)) w.MoveTo(PositionFor(g));
         }
     }
 
@@ -529,8 +676,8 @@ public partial class App : Application
         {
             int col = i / perCol, row = i % perCol;
             var p = new Point(wa.Right - 24 - FolderWindow.CellWidth * (col + 1), wa.Top + 24 + row * FolderWindow.CellHeight);
-            bool taken = Config.Folders.Any(g => g.X is double x && g.Y is double y &&
-                                                 Math.Abs(x - p.X) < 50 && Math.Abs(y - p.Y) < 60);
+            bool taken = Config.Folders.Any(g => g.X is double && g.Y is double && PositionFor(g) is var q &&
+                                                 Math.Abs(q.X - p.X) < 50 && Math.Abs(q.Y - p.Y) < 60);
             if (!taken) return p;
         }
         return new Point(wa.Left + 40, wa.Top + 40);

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -29,7 +28,7 @@ public static class DropParser
         }
         else if (ReadUrl(data) is Uri url)
         {
-            list.Add(new FolderItem { Name = NameFromUrl(url), Path = url.AbsoluteUri, Kind = ItemKind.Url });
+            list.Add(new FolderItem { Name = UrlNames.FromUrl(url), Path = url.AbsoluteUri, Kind = ItemKind.Url });
         }
         return list;
     }
@@ -96,13 +95,5 @@ public static class DropParser
         if (string.IsNullOrWhiteSpace(text)) return false;
         return Uri.TryCreate(text.Trim().TrimEnd('\0'), UriKind.Absolute, out uri!)
                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-    }
-
-    private static string NameFromUrl(Uri url)
-    {
-        var labels = url.Host.Split('.', StringSplitOptions.RemoveEmptyEntries);
-        string core = labels.Length >= 2 ? labels[^2] : url.Host;
-        if (core.Length == 0) return url.Host;
-        return char.ToUpper(core[0], CultureInfo.CurrentCulture) + core[1..];
     }
 }

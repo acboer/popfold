@@ -30,25 +30,38 @@ internal static class TaskbarPins
     private static string OpenArgs(FolderGroup g) => "--open " + g.Id;
     public static string RunArgs(FolderGroup g, int index) => $"--run {g.Id} {index}";
 
-    /// <summary>Cria ou atualiza o atalho, o ícone e a lista de atalhos. Retorna o caminho do atalho.</summary>
-    public static async Task<string> UpdateAsync(FolderGroup g)
+    /// <summary>
+    /// Cria ou atualiza o atalho, o ícone e a lista de atalhos. Retorna o caminho do atalho, ou null se o pedido
+    /// ficou velho enquanto os ícones carregavam (a pasta foi excluída ou já há uma atualização mais nova).
+    /// </summary>
+    /// <param name="isCurrent">Conferido depois de esperar os ícones, antes de gravar qualquer coisa.</param>
+    public static async Task<string?> UpdateAsync(FolderGroup g, Func<bool> isCurrent)
     {
         string exe = Environment.ProcessPath ?? throw new InvalidOperationException("ProcessPath");
-        var images = await LoadImagesAsync(g);
+
+        // Retrato da pasta neste momento: a lista pode mudar enquanto os favicons carregam.
+        string name = g.Name;
+        var items = g.Items.ToList();
+        var images = new List<ImageSource>();
+        foreach (var item in items) images.Add(await LoadImageAsync(item));
+        if (!isCurrent()) return null;
 
         // Ícone da pasta. O nome do arquivo muda junto com o conteúdo: o Windows guarda ícones em cache
         // pelo caminho, e um caminho novo obriga a barra de tarefas a desenhar o ícone novo.
         Directory.CreateDirectory(IconDir);
-        byte[] ico = BuildIco(FolderSizes, s => DrawFolder(images, s));
+        var preview = images.Take(4).ToList();
+        byte[] ico = BuildIco(FolderSizes, s => DrawFolder(preview, s));
         string icon = Path.Combine(IconDir, $"{g.Id}-{Hash(ico)}.ico");
         if (!File.Exists(icon)) File.WriteAllBytes(icon, ico);
 
         // Atalho no menu Iniciar (nome = nome da pasta).
         Directory.CreateDirectory(LinkDir);
-        string lnk = Path.Combine(LinkDir, SafeFileName(g.Name) + ".lnk");
+        string args = OpenArgs(g);
+        string lnk = LinkNames.Unique(LinkDir, name, AppInfo.Name,
+            f => File.Exists(f) && !string.Equals(ShellLink.ReadArguments(f)?.Trim(), args, StringComparison.OrdinalIgnoreCase));
         foreach (var old in FindLinks(LinkDir, g))
             if (!string.Equals(old, lnk, StringComparison.OrdinalIgnoreCase)) TryDelete(old);
-        ShellLink.Create(lnk, exe, OpenArgs(g), icon, L.TaskbarLinkDescription(g.Name), AppId(g));
+        ShellLink.Create(lnk, exe, OpenArgs(g), icon, L.TaskbarLinkDescription(name), AppId(g));
         Native.SHChangeNotifyPath(0x2000 /* SHCNE_UPDATEITEM */, 0x5 /* SHCNF_PATHW */, lnk, IntPtr.Zero);
 
         // Cópia que o Windows guardou quando o atalho foi fixado: atualiza o ícone e o programa também.
@@ -69,15 +82,15 @@ internal static class TaskbarPins
         // Lista de atalhos (botão direito no ícone fixado): os itens da pasta.
         var jump = new List<ShellLink.JumpItem>();
         Directory.CreateDirectory(ItemIconDir);
-        for (int i = 0; i < g.Items.Count; i++)
+        for (int i = 0; i < items.Count; i++)
         {
-            var img = images.Count > i ? images[i] : await LoadImageAsync(g.Items[i]);
+            var img = images[i];
             byte[] itemIco = BuildIco(ItemSizes, s => DrawItem(img, s));
             string itemIcon = Path.Combine(ItemIconDir, Hash(itemIco) + ".ico");
             if (!File.Exists(itemIcon)) File.WriteAllBytes(itemIcon, itemIco);
-            jump.Add(new ShellLink.JumpItem(g.Items[i].Name, RunArgs(g, i), itemIcon));
+            jump.Add(new ShellLink.JumpItem(items[i].Name, RunArgs(g, i), itemIcon));
         }
-        try { ShellLink.SetJumpList(AppId(g), g.Name, exe, jump); } catch { }
+        ShellLink.SetJumpList(AppId(g), name, exe, jump);
 
         return lnk;
     }
@@ -102,13 +115,6 @@ internal static class TaskbarPins
     }
 
     // ---------- Desenho ----------
-
-    private static async Task<List<ImageSource>> LoadImagesAsync(FolderGroup g)
-    {
-        var list = new List<ImageSource>();
-        foreach (var item in g.Items.Take(4)) list.Add(await LoadImageAsync(item));
-        return list;
-    }
 
     private static async Task<ImageSource> LoadImageAsync(FolderItem item)
     {
@@ -202,13 +208,6 @@ internal static class TaskbarPins
     // ---------- Utilitários ----------
 
     private static string Hash(byte[] data) => Convert.ToHexString(SHA1.HashData(data))[..10].ToLowerInvariant();
-
-    private static string SafeFileName(string name)
-    {
-        var bad = Path.GetInvalidFileNameChars();
-        var s = new string(name.Select(c => bad.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
-        return s.Length == 0 ? AppInfo.Name : s;
-    }
 
     private static void TryDelete(string path)
     {
